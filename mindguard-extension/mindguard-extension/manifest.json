@@ -1,0 +1,87 @@
+{
+  "manifest_version": 3,
+  "name": "MindGuard – Mental Health Guardrails",
+  "version": "1.0.0",
+  "description": "Prevents doomscrolling and cognitive overwhelm with breathing exercises, cat therapy, and intelligent scroll tracking.",
+  "icons": {
+    "16":  "icons/icon16.png",
+    "48":  "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+
+  "action": {
+    "default_popup": "dashboard.html",
+    "default_icon": {
+      "16":  "icons/icon16.png",
+      "48":  "icons/icon48.png",
+      "128": "icons/icon128.png"
+    },
+    "default_title": "MindGuard Dashboard"
+  },
+
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.twitter.com/*",
+        "*://*.x.com/*",
+        "*://*.instagram.com/*",
+        "*://*.tiktok.com/*",
+        "*://*.reddit.com/*",
+        "*://*.facebook.com/*",
+        "*://*.threads.net/*",
+        "*://*.youtube.com/*"
+      ],
+      "js": ["content.js"],
+      "css": ["intervention.css"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+
+  "permissions": [
+    "storage",
+    "notifications",
+    "alarms",
+    "tabs",
+    "activeTab",
+    "scripting"
+  ],
+
+  "host_permissions": [
+    "*://*.twitter.com/*",
+    "*://*.x.com/*",
+    "*://*.instagram.com/*",
+    "*://*.tiktok.com/*",
+    "*://*.reddit.com/*",
+    "*://*.facebook.com/*",
+    "*://*.threads.net/*",
+    "*://*.youtube.com/*",
+    "https://api.thecatapi.com/*"
+  ],
+
+  "web_accessible_resources": [
+    {
+      "resources": ["intervention.html", "intervention.js", "intervention.css", "icons/*"],
+      "matches": [
+        "*://*.twitter.com/*",
+        "*://*.x.com/*",
+        "*://*.instagram.com/*",
+        "*://*.tiktok.com/*",
+        "*://*.reddit.com/*",
+        "*://*.facebook.com/*",
+        "*://*.threads.net/*",
+        "*://*.youtube.com/*"
+      ]
+    }
+  ],
+
+  "options_ui": {
+    "page": "dashboard.html",
+    "open_in_tab": true
+  }
+}

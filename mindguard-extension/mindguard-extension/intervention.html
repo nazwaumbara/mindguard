@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MindGuard – Take a Breath</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset & Tokens ───────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --sage:    #7FB5A0;
+      --sage-lt: #A8D5C2;
+      --cream:   #FAF7F2;
+      --warm:    #F0E9DD;
+      --dust:    #C8BAAA;
+      --ink:     #2D2A26;
+      --muted:   #6B6560;
+      --glass:   rgba(250, 247, 242, 0.18);
+      --glass-border: rgba(255,255,255,0.28);
+      --shadow:  0 8px 40px rgba(0,0,0,0.28);
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      font-family: 'DM Sans', sans-serif;
+    }
+
+    /* ── Background – animated gradient mesh ─────────────────── */
+    body {
+      background: #1a2a24;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .bg-mesh {
+      position: fixed; inset: 0; z-index: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 30%, rgba(127,181,160,0.35) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 80% at 80% 70%, rgba(168,213,194,0.25) 0%, transparent 55%),
+        radial-gradient(ellipse 50% 50% at 50% 50%, rgba(45,42,38,0.6) 0%, transparent 100%);
+      animation: meshDrift 12s ease-in-out infinite alternate;
+    }
+
+    @keyframes meshDrift {
+      0%   { transform: scale(1) rotate(0deg); }
+      100% { transform: scale(1.06) rotate(2deg); }
+    }
+
+    /* ── Noise overlay for texture ───────────────────────────── */
+    .bg-noise {
+      position: fixed; inset: 0; z-index: 1; opacity: 0.04;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='1'/%3E%3C/svg%3E");
+      background-size: 200px 200px;
+      pointer-events: none;
+    }
+
+    /* ── Main Card ───────────────────────────────────────────── */
+    .card {
+      position: relative; z-index: 10;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+      width: min(920px, 96vw);
+      max-height: 96vh;
+      border-radius: 28px;
+      overflow: hidden;
+      background: var(--glass);
+      backdrop-filter: blur(32px) saturate(1.6);
+      -webkit-backdrop-filter: blur(32px) saturate(1.6);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,0.15);
+      animation: cardIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+
+    @keyframes cardIn {
+      from { opacity: 0; transform: scale(0.88) translateY(24px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* ── Left Panel – Cat Image ──────────────────────────────── */
+    .cat-panel {
+      position: relative;
+      background: rgba(0,0,0,0.2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+      border-right: 1px solid var(--glass-border);
+      gap: 20px;
+    }
+
+    .cat-label {
+      font-family: 'DM Serif Display', serif;
+      font-style: italic;
+      font-size: 13px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--sage-lt);
+      opacity: 0.8;
+    }
+
+    .cat-frame {
+      width: 100%;
+      max-width: 320px;
+      aspect-ratio: 1;
+      border-radius: 20px;
+      overflow: hidden;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid var(--glass-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .cat-frame img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: opacity 0.4s ease;
+    }
+
+    .cat-frame .cat-placeholder {
+      font-size: 64px;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50%       { transform: translateY(-10px); }
+    }
+
+    .cat-caption {
+      font-size: 13px;
+      color: rgba(250,247,242,0.55);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    /* ── Right Panel – Breathing & Controls ─────────────────── */
+    .breath-panel {
+      display: flex;
+      flex-direction: column;
+      padding: 40px 36px;
+      gap: 28px;
+      overflow-y: auto;
+    }
+
+    .panel-header { display: flex; flex-direction: column; gap: 6px; }
+
+    .header-eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--sage-lt);
+      font-weight: 500;
+    }
+
+    .header-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 30px;
+      line-height: 1.15;
+      color: var(--cream);
+    }
+
+    .header-title em { font-style: italic; color: var(--sage-lt); }
+
+    .header-sub {
+      font-size: 13.5px;
+      color: rgba(250,247,242,0.6);
+      line-height: 1.6;
+      margin-top: 4px;
+    }
+
+    .site-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(127,181,160,0.18);
+      border: 1px solid rgba(127,181,160,0.3);
+      color: var(--sage-lt);
+      padding: 4px 10px;
+      border-radius: 100px;
+      font-size: 12px;
+      font-weight: 500;
+      width: fit-content;
+    }
+
+    /* ── Breathing Circle ────────────────────────────────────── */
+    .breath-section { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+
+    .breath-ring-wrap {
+      position: relative;
+      width: 160px; height: 160px;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .breath-svg {
+      position: absolute; inset: 0;
+      transform: rotate(-90deg);
+    }
+
+    .breath-track {
+      fill: none;
+      stroke: rgba(127,181,160,0.15);
+      stroke-width: 6;
+    }
+
+    .breath-progress {
+      fill: none;
+      stroke: var(--sage-lt);
+      stroke-width: 6;
+      stroke-linecap: round;
+      stroke-dasharray: 440;
+      stroke-dashoffset: 440;
+      transition: stroke-dashoffset 0.25s linear, stroke 0.5s ease;
+      filter: drop-shadow(0 0 8px rgba(168,213,194,0.5));
+    }
+
+    .breath-inner {
+      position: relative; z-index: 2;
+      width: 120px; height: 120px;
+      border-radius: 50%;
+      background: rgba(127,181,160,0.08);
+      border: 1px solid rgba(127,181,160,0.2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: transform 0.5s ease, background 0.5s ease;
+    }
+
+    .breath-inner.expanding {
+      transform: scale(1.12);
+      background: rgba(127,181,160,0.18);
+    }
+
+    .breath-phase-label {
+      font-family: 'DM Serif Display', serif;
+      font-size: 15px;
+      color: var(--cream);
+      font-style: italic;
+    }
+
+    .breath-timer {
+      font-size: 28px;
+      font-weight: 300;
+      color: var(--sage-lt);
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .breath-cycle-info {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+    }
+
+    .breath-step {
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+    }
+
+    .breath-step-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: rgba(127,181,160,0.25);
+      border: 1.5px solid rgba(127,181,160,0.4);
+      transition: all 0.3s ease;
+    }
+
+    .breath-step-dot.active {
+      background: var(--sage-lt);
+      box-shadow: 0 0 10px rgba(168,213,194,0.6);
+    }
+
+    .breath-step-label {
+      font-size: 10px;
+      color: rgba(250,247,242,0.45);
+      letter-spacing: 0.05em;
+    }
+
+    /* Phase indicator strip */
+    .phase-strip {
+      display: flex;
+      width: 100%;
+      height: 3px;
+      border-radius: 2px;
+      overflow: hidden;
+      background: rgba(127,181,160,0.1);
+    }
+
+    .phase-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--sage), var(--sage-lt));
+      border-radius: 2px;
+      width: 0%;
+      transition: width 0.25s linear;
+    }
+
+    .phase-name {
+      font-size: 11px;
+      color: rgba(250,247,242,0.5);
+      text-align: center;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    /* ── Cycle Counter ───────────────────────────────────────── */
+    .cycle-counter {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      font-size: 13px; color: rgba(250,247,242,0.55);
+    }
+
+    .cycle-pips { display: flex; gap: 5px; }
+
+    .pip {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: rgba(127,181,160,0.2);
+      border: 1px solid rgba(127,181,160,0.35);
+      transition: all 0.4s ease;
+    }
+
+    .pip.done {
+      background: var(--sage-lt);
+      box-shadow: 0 0 6px rgba(168,213,194,0.5);
+    }
+
+    /* ── Buttons ─────────────────────────────────────────────── */
+    .btn-group { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
+
+    .btn-close {
+      width: 100%;
+      padding: 14px 20px;
+      border-radius: 14px;
+      border: none;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      font-weight: 500;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-close-primary {
+      background: linear-gradient(135deg, var(--sage) 0%, var(--sage-lt) 100%);
+      color: #1a2a24;
+    }
+
+    .btn-close-primary:not(:disabled):hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(127,181,160,0.4);
+    }
+
+    .btn-close-primary:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-close-primary:disabled::after {
+      content: attr(data-countdown);
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 12px;
+      opacity: 0.8;
+    }
+
+    .btn-close-secondary {
+      background: transparent;
+      border: 1px solid rgba(250,247,242,0.15);
+      color: rgba(250,247,242,0.5);
+      font-size: 13px;
+    }
+
+    .btn-close-secondary:hover {
+      border-color: rgba(250,247,242,0.3);
+      color: rgba(250,247,242,0.75);
+      background: rgba(250,247,242,0.05);
+    }
+
+    /* Unlock animation */
+    @keyframes unlockPulse {
+      0%   { box-shadow: 0 0 0 0 rgba(168,213,194,0.6); }
+      100% { box-shadow: 0 0 0 16px rgba(168,213,194,0); }
+    }
+
+    .btn-close-primary.unlocked {
+      animation: unlockPulse 0.6s ease-out;
+    }
+
+    /* ── Responsive – stack on narrow screens ────────────────── */
+    @media (max-width: 640px) {
+      .card {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+        max-height: 100vh;
+        border-radius: 0;
+        width: 100vw;
+      }
+
+      .cat-panel {
+        border-right: none;
+        border-bottom: 1px solid var(--glass-border);
+        padding: 24px;
+      }
+
+      .cat-frame { max-width: 200px; }
+      .breath-panel { padding: 24px 20px; }
+      .header-title { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-mesh"></div>
+  <div class="bg-noise"></div>
+
+  <div class="card" id="card">
+    <!-- Left: Cat Therapy Panel -->
+    <div class="cat-panel">
+      <span class="cat-label">Cat Therapy 🐾</span>
+      <div class="cat-frame" id="catFrame">
+        <span class="cat-placeholder">🐱</span>
+      </div>
+      <p class="cat-caption">
+        Studies show that viewing cute animals<br>
+        measurably reduces cortisol levels.<br>
+        <em style="color: var(--sage-lt);">Science says: cats help.</em>
+      </p>
+    </div>
+
+    <!-- Right: Breathing & Controls Panel -->
+    <div class="breath-panel">
+      <div class="panel-header">
+        <span class="header-eyebrow">MindGuard Intervention</span>
+        <h1 class="header-title">Time to<br><em>breathe.</em></h1>
+        <div class="site-badge" id="siteBadge">📱 Doomscrolling detected</div>
+        <p class="header-sub">
+          You've been scrolling a while. Your nervous system needs a reset.
+          Follow one 4-7-8 breathing cycle to unlock the close button.
+        </p>
+      </div>
+
+      <!-- Breathing Circle -->
+      <div class="breath-section">
+        <div class="breath-ring-wrap">
+          <svg class="breath-svg" viewBox="0 0 160 160">
+            <circle class="breath-track" cx="80" cy="80" r="70" />
+            <circle class="breath-progress" id="breathProgress" cx="80" cy="80" r="70" />
+          </svg>
+          <div class="breath-inner" id="breathInner">
+            <span class="breath-phase-label" id="phaseLabel">Inhale</span>
+            <span class="breath-timer" id="phaseTimer">4</span>
+          </div>
+        </div>
+
+        <!-- Phase steps legend -->
+        <div class="breath-cycle-info">
+          <div class="breath-step">
+            <div class="breath-step-dot active" id="dot-inhale"></div>
+            <span class="breath-step-label">Inhale 4s</span>
+          </div>
+          <div class="breath-step">
+            <div class="breath-step-dot" id="dot-hold"></div>
+            <span class="breath-step-label">Hold 7s</span>
+          </div>
+          <div class="breath-step">
+            <div class="breath-step-dot" id="dot-exhale"></div>
+            <span class="breath-step-label">Exhale 8s</span>
+          </div>
+        </div>
+
+        <!-- Phase strip progress -->
+        <div style="width:100%; display:flex; flex-direction:column; gap:4px;">
+          <div class="phase-strip"><div class="phase-fill" id="phaseFill"></div></div>
+          <span class="phase-name" id="phaseNameStrip">inhale</span>
+        </div>
+      </div>
+
+      <!-- Cycle counter -->
+      <div class="cycle-counter">
+        <span>Cycles:</span>
+        <div class="cycle-pips">
+          <div class="pip" id="pip0"></div>
+          <div class="pip" id="pip1"></div>
+          <div class="pip" id="pip2"></div>
+        </div>
+        <span id="cycleText">Complete 1 to unlock</span>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="btn-group">
+        <button class="btn-close btn-close-primary" id="btnClose" disabled data-countdown="">
+          🔒 Complete 1 breathing cycle to close
+        </button>
+        <button class="btn-close btn-close-secondary" id="btnBreak">
+          😮‍💨 Take a real break – close this tab
+        </button>
+      </div>
+    </div><!-- /breath-panel -->
+  </div><!-- /card -->
+
+  <script src="intervention.js"></script>
+</body>
+</html>

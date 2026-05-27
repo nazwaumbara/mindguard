@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MindGuard – Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600&family=Fraunces:ital,wght@0,300;0,500;1,300;1,400&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    /* ── Custom tokens on top of Tailwind ─────────────────────── */
+    :root {
+      --sage:    #7FB5A0;
+      --sage-lt: #A8D5C2;
+      --sage-dk: #4A8A74;
+      --cream:   #FAF7F2;
+      --warm:    #F5EFE4;
+      --ink:     #1E2520;
+      --muted:   #6B7F76;
+      --card-bg: rgba(255,255,255,0.06);
+      --border:  rgba(255,255,255,0.10);
+    }
+
+    * { box-sizing: border-box; }
+
+    html { font-size: 14px; }
+
+    body {
+      font-family: 'Sora', sans-serif;
+      background: var(--ink);
+      color: var(--cream);
+      min-height: 600px;
+      width: 420px;        /* Popup width */
+      overflow-x: hidden;
+    }
+
+    /* Options page (full-width) */
+    body.full-page {
+      width: 100%;
+      min-height: 100vh;
+    }
+
+    /* Fraunces for display headings */
+    .font-display { font-family: 'Fraunces', serif; }
+
+    /* ── Glass card ───────────────────────────────────────────── */
+    .glass {
+      background: var(--card-bg);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+
+    /* ── Stat card ────────────────────────────────────────────── */
+    .stat-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex; flex-direction: column; gap: 6px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--sage-dk), var(--sage-lt));
+      opacity: 0.6;
+    }
+
+    .stat-card:hover { border-color: rgba(127,181,160,0.3); }
+
+    .stat-value {
+      font-family: 'Fraunces', serif;
+      font-size: 28px;
+      font-weight: 300;
+      color: var(--cream);
+      line-height: 1;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .stat-delta {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 100px;
+      width: fit-content;
+    }
+
+    /* ── Chart wrapper ────────────────────────────────────────── */
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      height: 180px;
+    }
+
+    /* ── Nav tabs ─────────────────────────────────────────────── */
+    .tab-bar {
+      display: flex;
+      gap: 4px;
+      background: rgba(0,0,0,0.25);
+      padding: 4px;
+      border-radius: 10px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 7px 10px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: 'Sora', sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+
+    .tab-btn.active {
+      background: rgba(127,181,160,0.18);
+      color: var(--sage-lt);
+      border: 1px solid rgba(127,181,160,0.25);
+    }
+
+    /* ── Toggle section ───────────────────────────────────────── */
+    .section { display: none; }
+    .section.visible { display: block; }
+
+    /* ── Settings input ───────────────────────────────────────── */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+    }
+
+    .setting-row:last-child { border-bottom: none; }
+
+    .setting-label { font-size: 12.5px; color: var(--cream); }
+    .setting-sub   { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .setting-input {
+      background: rgba(0,0,0,0.3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--cream);
+      font-family: 'Sora', sans-serif;
+      font-size: 13px;
+      padding: 7px 10px;
+      width: 100px;
+      text-align: right;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .setting-input:focus { border-color: rgba(127,181,160,0.5); }
+
+    /* ── Buttons ──────────────────────────────────────────────── */
+    .btn-primary {
+      background: linear-gradient(135deg, var(--sage-dk), var(--sage));
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-family: 'Sora', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      width: 100%;
+    }
+
+    .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 18px;
+      font-family: 'Sora', sans-serif;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      width: 100%;
+    }
+
+    .btn-ghost:hover { border-color: rgba(127,181,160,0.4); color: var(--sage-lt); }
+
+    /* ── Toast notification ───────────────────────────────────── */
+    .toast {
+      position: fixed;
+      bottom: 16px; left: 50%;
+      transform: translateX(-50%) translateY(60px);
+      background: var(--sage-dk);
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 100px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+      transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+      z-index: 999;
+      white-space: nowrap;
+    }
+
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ── Trend chips ──────────────────────────────────────────── */
+    .trend-up   { color: #F97B6B; background: rgba(249,123,107,0.12); }
+    .trend-same { color: var(--muted); background: rgba(107,127,118,0.12); }
+    .trend-down { color: var(--sage-lt); background: rgba(168,213,194,0.12); }
+
+    /* ── Scrollbar ────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(127,181,160,0.3); border-radius: 2px; }
+
+    /* ── Site breakdown bar ───────────────────────────────────── */
+    .site-bar-wrap { display: flex; flex-direction: column; gap: 8px; }
+
+    .site-row { display: flex; align-items: center; gap: 8px; }
+
+    .site-name {
+      font-size: 11.5px;
+      color: var(--muted);
+      width: 80px;
+      flex-shrink: 0;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .site-bar-bg {
+      flex: 1;
+      height: 6px;
+      border-radius: 3px;
+      background: rgba(255,255,255,0.07);
+      overflow: hidden;
+    }
+
+    .site-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      background: linear-gradient(90deg, var(--sage-dk), var(--sage-lt));
+      transition: width 0.8s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    .site-count {
+      font-size: 11px;
+      color: var(--sage-lt);
+      width: 20px;
+      text-align: right;
+    }
+
+    /* ── Empty state ──────────────────────────────────────────── */
+    .empty-state {
+      text-align: center;
+      padding: 32px 20px;
+      color: var(--muted);
+    }
+
+    .empty-state .empty-icon { font-size: 40px; margin-bottom: 10px; }
+    .empty-state p { font-size: 12.5px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+
+<!-- ── Toast ────────────────────────────────────────────────────── -->
+<div class="toast" id="toast">✓ Settings saved</div>
+
+<!-- ── Header ───────────────────────────────────────────────────── -->
+<div style="background: linear-gradient(180deg, rgba(74,138,116,0.2) 0%, transparent 100%); padding: 20px 16px 12px;">
+  <div style="display:flex; align-items:center; justify-content:space-between;">
+    <div>
+      <div style="font-size:11px; color: var(--muted); letter-spacing:0.12em; text-transform:uppercase; margin-bottom:4px;">Mental Health Guardrails</div>
+      <h1 class="font-display" style="font-size:22px; font-weight:300; color:var(--cream);">
+        Mind<em style="color:var(--sage-lt);">Guard</em>
+      </h1>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <div id="statusDot" style="width:8px;height:8px;border-radius:50%;background:var(--sage-lt);box-shadow:0 0 8px rgba(168,213,194,0.6);"></div>
+      <span style="font-size:11px;color:var(--muted);">Active</span>
+    </div>
+  </div>
+</div>
+
+<!-- ── Nav Tabs ─────────────────────────────────────────────────── -->
+<div style="padding: 0 16px 10px;">
+  <div class="tab-bar">
+    <button class="tab-btn active" data-tab="overview">Overview</button>
+    <button class="tab-btn" data-tab="trends">Trends</button>
+    <button class="tab-btn" data-tab="history">History</button>
+    <button class="tab-btn" data-tab="settings">Settings</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!--  SECTION: Overview                                             -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div id="section-overview" class="section visible" style="padding: 0 16px; display:flex; flex-direction:column; gap:12px;">
+
+  <!-- Stat cards row -->
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+    <div class="stat-card">
+      <span class="stat-value" id="stat-interventions">–</span>
+      <span class="stat-label">Interventions</span>
+      <span class="stat-delta trend-down" id="stat-interventions-delta" style="display:none;">↓ vs last week</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value" id="stat-time-saved">–</span>
+      <span class="stat-label">Time Saved</span>
+      <span class="stat-delta trend-down" style="font-size:11px;color:var(--sage-lt);">Lifetime</span>
+    </div>
+  </div>
+
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+    <div class="stat-card">
+      <span class="stat-value" id="stat-today">–</span>
+      <span class="stat-label">Today's triggers</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value" id="stat-streak">–</span>
+      <span class="stat-label">Day streak 🔥</span>
+    </div>
+  </div>
+
+  <!-- 7-day mini spark chart -->
+  <div class="glass" style="padding:14px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <span style="font-size:12px;color:var(--muted);letter-spacing:0.05em;">7-DAY OVERVIEW</span>
+      <span style="font-size:11px;color:var(--sage-lt);" id="spark-legend">interventions / day</span>
+    </div>
+    <div class="chart-wrap" style="height:120px;">
+      <canvas id="sparkChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Top sites -->
+  <div class="glass" style="padding:14px;">
+    <div style="font-size:12px;color:var(--muted);letter-spacing:0.05em;margin-bottom:10px;">TOP OFFENDING SITES</div>
+    <div class="site-bar-wrap" id="siteBreakdown">
+      <div class="empty-state"><div class="empty-icon">📊</div><p>No data yet.<br>Browse some sites to see results.</p></div>
+    </div>
+  </div>
+
+  <!-- Open full dashboard -->
+  <button class="btn-ghost" id="btnOpenFull">Open Full Dashboard ↗</button>
+
+  <div style="height:10px;"></div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!--  SECTION: Trends                                               -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div id="section-trends" class="section" style="padding: 0 16px; display:flex; flex-direction:column; gap:12px;">
+
+  <div class="glass" style="padding:14px;">
+    <div style="font-size:12px;color:var(--muted);letter-spacing:0.05em;margin-bottom:10px;">OVERWHELM TRIGGERS – LAST 7 DAYS</div>
+    <div class="chart-wrap" style="height:200px;">
+      <canvas id="trendsBarChart"></canvas>
+    </div>
+  </div>
+
+  <div class="glass" style="padding:14px;">
+    <div style="font-size:12px;color:var(--muted);letter-spacing:0.05em;margin-bottom:10px;">DOOMSCROLLING TIME SAVED (MINUTES)</div>
+    <div class="chart-wrap" style="height:160px;">
+      <canvas id="timeSavedChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Weekly summary -->
+  <div class="glass" style="padding:14px;">
+    <div style="font-size:12px;color:var(--muted);letter-spacing:0.05em;margin-bottom:12px;">WEEKLY SUMMARY</div>
+    <div id="weeklySummary" style="display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--cream);line-height:1.6;">
+      Loading…
+    </div>
+  </div>
+
+  <div style="height:10px;"></div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!--  SECTION: History                                              -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div id="section-history" class="section" style="padding: 0 16px; display:flex; flex-direction:column; gap:10px;">
+  <div id="historyList" style="display:flex;flex-direction:column;gap:8px;max-height:460px;overflow-y:auto;">
+    <div class="empty-state"><div class="empty-icon">🗓</div><p>No history yet.<br>Once MindGuard saves you from a doomscroll,<br>events will appear here.</p></div>
+  </div>
+  <div style="height:10px;"></div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<!--  SECTION: Settings                                             -->
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<div id="section-settings" class="section" style="padding: 0 16px; display:flex; flex-direction:column; gap:12px;">
+
+  <div class="glass" style="padding:16px;">
+    <div style="font-size:12px;color:var(--muted);letter-spacing:0.05em;margin-bottom:12px;">THRESHOLDS</div>
+
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Scroll limit</div>
+        <div class="setting-sub">pixels before intervention</div>
+      </div>
+      <input class="setting-input" type="number" id="set-scroll" min="5000" max="200000" step="1000" value="30000" />
+    </div>
+
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Time limit</div>
+        <div class="setting-sub">minutes of active time</div>
+      </div>
+      <input class="setting-input" type="number" id="set-time" min="1" max="120" step="1" value="15" />
+    </div>
+
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Cooldown</div>
+        <div class="setting-sub">minutes between re-triggers</div>
+      </div>
+      <input class="setting-input" type="number" id="set-cooldown" min="1" max="60" step="1" value="5" />
+    </div>
+  </div>
+
+  <button class="btn-primary" id="btnSaveSettings">Save Settings</button>
+
+  <div class="glass" style="padding:16px;">
+    <div style="font-size:12px;color:var(--muted);letter-spacing:0.05em;margin-bottom:12px;">DATA</div>
+    <div class="setting-row">
+      <div>
+        <div class="setting-label">Reset all analytics</div>
+        <div class="setting-sub">Clears history, trends, and stats</div>
+      </div>
+      <button class="btn-ghost" style="width:auto;padding:7px 14px;font-size:12px;" id="btnReset">Reset</button>
+    </div>
+  </div>
+
+  <!-- About -->
+  <div style="text-align:center;padding:8px;color:var(--muted);font-size:11px;line-height:1.7;">
+    MindGuard v1.0.0 · Made with 🌿 for your mental health<br>
+    <a href="https://api.thecatapi.com" style="color:var(--sage);text-decoration:none;" target="_blank">Cat images via TheCatAPI</a>
+  </div>
+
+  <div style="height:10px;"></div>
+</div>
+
+<script src="dashboard.js"></script>
+</body>
+</html>
